@@ -14,6 +14,31 @@ function loadFixture(name) {
 }
 
 /**
+ * Path of a stored source file.
+ * @param {string} name
+ * @returns {string}
+ */
+function sourcePath(name) {
+  return path.join(__dirname, 'fixtures', 'sources', name);
+}
+
+/**
+ * @param {string} name
+ * @returns {string}
+ */
+function loadSourceText(name) {
+  return fs.readFileSync(sourcePath(name), 'utf8');
+}
+
+/**
+ * @param {string} name
+ * @returns {Buffer}
+ */
+function loadSourceBuffer(name) {
+  return fs.readFileSync(sourcePath(name));
+}
+
+/**
  * Deep clone a JSON value.
  * @param {object} value
  * @returns {object}
@@ -24,5 +49,8 @@ function clone(value) {
 
 module.exports = {
   loadFixture: loadFixture,
+  sourcePath: sourcePath,
+  loadSourceText: loadSourceText,
+  loadSourceBuffer: loadSourceBuffer,
   clone: clone
 };
