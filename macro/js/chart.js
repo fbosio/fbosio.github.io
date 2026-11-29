@@ -217,7 +217,14 @@
           tooltip.style.top = Math.max(0, top) + 'px';
         }],
         setScale: [function (u, key) {
-          if (key === 'x' && options.onScale) options.onScale(u.scales.x.min, u.scales.x.max);
+          if (key !== 'x' || !options.onScale) return;
+          var min = u.scales.x.min;
+          var max = u.scales.x.max;
+          // uPlot also fires this hook while it recalculates a scale, when one
+          // bound is momentarily undefined; propagating that would corrupt
+          // the other panels' windows.
+          if (!Macro.range.isValidRange(min, max)) return;
+          options.onScale(min, max);
         }]
       }
     };
