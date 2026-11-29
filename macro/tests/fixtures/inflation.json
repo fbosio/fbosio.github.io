@@ -1,0 +1,30 @@
+{
+  "schema": 2,
+  "id": "inflation_indec",
+  "label": "Inflación mensual (IPC)",
+  "unit": "%",
+  "freq": "M",
+  "updated": "2026-11-27T20:00:00Z",
+  "datasets": [
+    {
+      "kind": "observed",
+      "source": "INDEC",
+      "ref": "serie_ipc_divisiones.csv",
+      "points": [
+        { "t": "2026-08-01", "value": 1.7 },
+        { "t": "2026-09-01", "value": 1.9 },
+        { "t": "2026-10-01", "value": 2.2 }
+      ]
+    },
+    {
+      "kind": "projection",
+      "source": "REM",
+      "edition": "2026-10",
+      "published": "2026-11-05",
+      "ref": "relevamiento-expectativas-mercado-tablas-2026-10.xlsx",
+      "points": [
+        { "t": "2026-11-01", "value": 1.8, "p10": 1.2, "p25": 1.5, "p75": 2.1, "p90": 2.5, "n": 45 }
+      ]
+    }
+  ]
+}
