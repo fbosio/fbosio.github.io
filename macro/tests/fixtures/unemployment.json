@@ -1,0 +1,30 @@
+{
+  "schema": 2,
+  "id": "unemployment_eph",
+  "label": "Tasa de desocupación",
+  "unit": "% de la PEA",
+  "freq": "Q",
+  "updated": "2026-11-27T20:00:00Z",
+  "datasets": [
+    {
+      "kind": "observed",
+      "source": "INDEC (EPH)",
+      "ref": "42.3_EPH_PUNTUATAL_0_M_30",
+      "points": [
+        { "t": "2025-10-01", "value": 7.5 },
+        { "t": "2026-01-01", "value": 7.8 },
+        { "t": "2026-04-01", "value": 7.9 }
+      ]
+    },
+    {
+      "kind": "projection",
+      "source": "REM",
+      "edition": "2026-10",
+      "published": "2026-11-05",
+      "ref": "relevamiento-expectativas-mercado-tablas-2026-10.xlsx",
+      "points": [
+        { "t": "2026-07-01", "value": 7.6, "p10": 6.94, "p25": 7.35, "p75": 7.85, "p90": 8.04, "n": 35 }
+      ]
+    }
+  ]
+}

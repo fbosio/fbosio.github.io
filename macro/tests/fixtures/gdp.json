@@ -1,0 +1,29 @@
+{
+  "schema": 2,
+  "id": "gdp_indec",
+  "label": "PBI real (variación trimestral)",
+  "unit": "%",
+  "freq": "Q",
+  "updated": "2026-11-27T20:00:00Z",
+  "datasets": [
+    {
+      "kind": "observed",
+      "source": "INDEC",
+      "ref": "3.2_OGP_D_2004_T_17",
+      "points": [
+        { "t": "2026-01-01", "value": -0.59 },
+        { "t": "2026-04-01", "value": 0.4 }
+      ]
+    },
+    {
+      "kind": "projection",
+      "source": "REM",
+      "edition": "2026-10",
+      "published": "2026-11-05",
+      "ref": "relevamiento-expectativas-mercado-tablas-2026-10.xlsx",
+      "points": [
+        { "t": "2026-07-01", "value": -2.3, "p10": -4.1, "p25": -3.0, "p75": -1.5, "p90": -0.8, "n": 38 }
+      ]
+    }
+  ]
+}

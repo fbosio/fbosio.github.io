@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tablero macro · Argentina</title>
+  <meta name="description" content="PBI real, desocupación e inflación de Argentina, con proyecciones del REM.">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.min.css"
+        integrity="sha384-IfV0B7MIOYuO95kO9G5ySKPz/85zqFNOAs8iy4tkK5zd9izhJAB8b7lHrwYqqmYE"
+        crossorigin="anonymous">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.iife.min.js"
+          integrity="sha384-Gx3t0zdBAuQOuvvmaLZj7HKEiSgWTAs+VdtNY7wt19QDPTDQjFIwAuXDj0zeN00c"
+          crossorigin="anonymous" defer></script>
+  <script src="js/period.js" defer></script>
+  <script src="js/format.js" defer></script>
+  <script src="js/state.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/export.js" defer></script>
+  <script src="js/glossary.js" defer></script>
+  <script src="js/chart.js" defer></script>
+  <script src="js/panels.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-head">
+    <h1>Tablero macro</h1>
+    <p class="lede">PBI real, desocupación e inflación de Argentina, con proyecciones del
+      <abbr data-term="rem">REM</abbr>.</p>
+    <nav class="controls" aria-label="Controles del tablero">
+      <span class="control-group" role="group" aria-label="Ventana temporal">
+        <button type="button" data-preset="2">2 años</button>
+        <button type="button" data-preset="5">5 años</button>
+        <button type="button" data-preset="all">Todo</button>
+      </span>
+      <label class="switch">
+        <input type="checkbox" id="projector">
+        Modo proyector
+      </label>
+      <a class="glossary-link" href="#glosario">Glosario</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="paneles" class="panels" aria-live="polite"></div>
+
+    <section id="glosario" class="glossary" aria-labelledby="glosario-title">
+      <h2 id="glosario-title">Glosario</h2>
+      <div id="glosario-lista" class="glossary-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p>Fuente: <abbr data-term="indec">INDEC</abbr> · Ministerio de Economía / Datos Argentina ·
+      <abbr data-term="bcra">BCRA</abbr> (<abbr data-term="rem">REM</abbr>).</p>
+    <p>Las proyecciones del <abbr data-term="rem">REM</abbr> no son proyecciones del
+      <abbr data-term="bcra">BCRA</abbr>.</p>
+  </footer>
+</body>
+</html>
