@@ -53,6 +53,7 @@
 
     function handleScale(key, min, max) {
       if (initializing || syncing) return;
+      if (!Macro.range.isValidRange(min, max)) return;
       var source = findPanel(key);
       if (source && !source.isLinked()) {
         updateHash();
@@ -71,7 +72,7 @@
     }
 
     function applyAll(min, max) {
-      if (min === null || max === null || !isFinite(min) || !isFinite(max)) return;
+      if (!Macro.range.isValidRange(min, max)) return;
       syncing = true;
       try {
         panels.forEach(function (panel) { panel.applyWindow(min, max); });

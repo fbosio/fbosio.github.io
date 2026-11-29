@@ -176,6 +176,7 @@
       },
       isLinked: function () { return panel.linked; },
       applyWindow: function (min, max) {
+        if (!Macro.range.isValidRange(min, max)) return;
         if (panel.chart) panel.chart.u.setScale('x', { min: min, max: max });
       },
       getWindow: function () {
