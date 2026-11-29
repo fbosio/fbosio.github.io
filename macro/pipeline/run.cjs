@@ -6,12 +6,18 @@
  *
  *   node pipeline/run.cjs [--series gdp,unemployment,inflation]
  *                         [--dry-run] [--out-dir DIR] [--manual-dir DIR]
- *                         [--source-dir DIR] [--now ISO]
+ *                         [--source-dir DIR] [--now ISO] [--skip-freshness]
+ *                         [--check-freshness] [--validate-manual]
  *                         [--rem-url URL --rem-edition YYYY-MM --rem-published YYYY-MM-DD]
  *
+ * Modes:
+ *   (default)          fetch, parse, validate, write data files
+ *   --dry-run          fetch, parse, validate, write nothing
+ *   --check-freshness  re-check the published data files, no network
+ *   --validate-manual  validate files under manual/, no network
+ *
  * --source-dir reads stored source files instead of the network, which
- * makes the run reproducible and lets a parser fix be reprocessed without
- * downloading again.
+ * makes a run reproducible and lets a parser fix be reprocessed offline.
  */
 
 var fs = require('node:fs');
@@ -40,6 +46,12 @@ function parseArgs(argv) {
     var arg = argv[i];
     if (arg === '--dry-run') {
       options.dryRun = true;
+    } else if (arg === '--skip-freshness') {
+      options.skipFreshness = true;
+    } else if (arg === '--check-freshness') {
+      options.checkFreshness = true;
+    } else if (arg === '--validate-manual') {
+      options.validateManual = true;
     } else if (arg === '--series') {
       options.series = options.series.concat(String(argv[++i]).split(','));
     } else if (arg === '--out-dir') {
@@ -123,7 +135,7 @@ async function loadRem(options) {
  * @returns {Array<object>}
  */
 function loadManual(key, manualDir, config) {
-  var manualPath = path.join(manualDir, key + '.json');
+  var manualPath = path.join(manualDir, config.fileId + '.json');
   if (!fs.existsSync(manualPath)) return [];
   var manualFile = write.readJson(manualPath);
   var result = validate.validateFile(manualFile, { domain: config.domain });
@@ -194,9 +206,12 @@ function processSeries(key, observedSource, rem, options) {
   });
   var result = {
     series: key,
-    ok: validation.ok && freshness.ok,
+    ok: validation.ok && (options.skipFreshness ? true : freshness.ok),
+    validationOk: validation.ok,
+    freshnessOk: freshness.ok,
     changed: false,
-    errors: validation.errors.concat(freshness.errors),
+    errors: validation.errors,
+    freshnessErrors: freshness.errors,
     ages: freshness.ages
   };
   if (!validation.ok) return result; // keep the previous published file
@@ -208,19 +223,100 @@ function processSeries(key, observedSource, rem, options) {
 }
 
 /**
+ * Re-check freshness of already written data files (no network).
+ * @param {string} outDir
+ * @param {Date} now
+ * @returns {{ok: boolean, results: object[]}}
+ */
+function checkFreshnessOnly(outDir, now) {
+  var results = ALL_SERIES.map(function (key) {
+    var config = seriesConfig[key];
+    var filePath = path.join(outDir, key + '.json');
+    if (!fs.existsSync(filePath)) {
+      return { series: key, ok: false, errors: ['missing data file: ' + filePath], ages: {} };
+    }
+    var file = write.readJson(filePath);
+    var validation = validate.validateFile(file, { domain: config.domain });
+    var freshness = validate.checkFreshness(file, now, {
+      observedDays: config.freshnessLimitDays,
+      projectionDays: seriesConfig.rem.freshnessLimitDays
+    });
+    return {
+      series: key,
+      ok: validation.ok && freshness.ok,
+      errors: validation.errors,
+      freshnessErrors: freshness.errors,
+      ages: freshness.ages
+    };
+  });
+  return { ok: results.every(function (result) { return result.ok; }), results: results };
+}
+
+/**
+ * Validate every file under manual/ (no network).
+ * @param {string} manualDir
+ * @returns {{ok: boolean, results: object[]}}
+ */
+function validateManual(manualDir) {
+  if (!fs.existsSync(manualDir)) {
+    return { ok: true, results: [{ file: null, ok: true, errors: [], note: 'no manual directory' }] };
+  }
+  var names = fs.readdirSync(manualDir).filter(function (name) {
+    return /\.json$/.test(name);
+  });
+  if (names.length === 0) {
+    return { ok: true, results: [{ file: null, ok: true, errors: [], note: 'no manual files' }] };
+  }
+  var byFileId = {};
+  ALL_SERIES.forEach(function (key) {
+    byFileId[seriesConfig[key].fileId] = key;
+  });
+  var results = names.map(function (name) {
+    var file;
+    try {
+      file = write.readJson(path.join(manualDir, name));
+    } catch (error) {
+      return { file: name, ok: false, errors: ['invalid JSON: ' + error.message] };
+    }
+    var key = byFileId[file.id];
+    if (!key) {
+      return { file: name, ok: false, errors: ['unknown series id: ' + file.id] };
+    }
+    var config = seriesConfig[key];
+    var errors = validate.validateFile(file, { domain: config.domain }).errors.slice();
+    if (path.basename(name, '.json') !== config.fileId) {
+      errors.push('file must be named ' + config.fileId + '.json');
+    }
+    var hasManual = (file.datasets || []).some(function (dataset) {
+      return dataset.source === 'manual';
+    });
+    if (!hasManual) errors.push('manual file must contain a dataset with source "manual"');
+    return { file: name, ok: errors.length === 0, errors: errors };
+  });
+  return { ok: results.every(function (result) { return result.ok; }), results: results };
+}
+
+/**
  * Run the pipeline.
  * @param {object} [options]
  * @returns {Promise<{ok: boolean, results: object[]}>}
  */
 async function run(options) {
   options = options || {};
-  var seriesList = options.series && options.series.length ? options.series : ALL_SERIES.slice();
   var now = options.now instanceof Date ? options.now : new Date();
+  var outDir = options.outDir || path.join(APP_DIR, 'data');
+  var manualDir = options.manualDir || path.join(APP_DIR, 'manual');
+
+  if (options.checkFreshness) return checkFreshnessOnly(outDir, now);
+  if (options.validateManual) return validateManual(manualDir);
+
+  var seriesList = options.series && options.series.length ? options.series : ALL_SERIES.slice();
   var runOptions = {
     now: now,
     dryRun: !!options.dryRun,
-    outDir: options.outDir || path.join(APP_DIR, 'data'),
-    manualDir: options.manualDir || path.join(APP_DIR, 'manual'),
+    skipFreshness: !!options.skipFreshness,
+    outDir: outDir,
+    manualDir: manualDir,
     sourceDir: options.sourceDir || null
   };
   var rem = null;
@@ -262,5 +358,7 @@ module.exports = {
   run: run,
   parseArgs: parseArgs,
   main: main,
+  checkFreshnessOnly: checkFreshnessOnly,
+  validateManual: validateManual,
   ALL_SERIES: ALL_SERIES
 };

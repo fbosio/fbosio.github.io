@@ -1,0 +1,158 @@
+name: Macro pipeline
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      series:
+        description: Series to run
+        type: choice
+        options:
+          - all
+          - gdp
+          - unemployment
+          - inflation
+        default: all
+      dry_run:
+        description: Validate and report without committing
+        type: boolean
+        default: false
+      source_dir:
+        description: Optional stored-source directory (reprocess)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macro-pipeline
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: macro
+    outputs:
+      matrix: ${{ steps.matrix.outputs.value }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: macro/package-lock.json
+      - name: Install and test
+        run: |
+          npm ci
+          npm test
+      - name: Compute matrix
+        id: matrix
+        run: |
+          SERIES="${{ inputs.series }}"
+          if [ -z "$SERIES" ] || [ "$SERIES" = "all" ]; then
+            echo 'value=["gdp","unemployment","inflation"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "value=[\"$SERIES\"]" >> "$GITHUB_OUTPUT"
+          fi
+
+  series:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        series: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    defaults:
+      run:
+        working-directory: macro
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: macro/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Download, parse, validate and write
+        run: |
+          args=(--series "${{ matrix.series }}" --skip-freshness --out-dir "$RUNNER_TEMP/out")
+          if [ -n "${{ inputs.source_dir }}" ]; then
+            args+=(--source-dir "${{ inputs.source_dir }}")
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          node pipeline/run.cjs "${args[@]}" | tee "$RUNNER_TEMP/result.json"
+      - name: Upload generated file
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: macro-data-${{ matrix.series }}
+          path: ${{ runner.temp }}/out/*.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  publish:
+    needs: series
+    if: always() && inputs.dry_run != true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download files that passed validation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          pattern: macro-data-*
+          path: macro/data
+          merge-multiple: true
+      - name: Commit and push data
+        env:
+          PAGES_PUSH_TOKEN: ${{ secrets.PAGES_PUSH_TOKEN }}
+        run: |
+          if [ -n "$PAGES_PUSH_TOKEN" ]; then
+            git remote set-url origin "https://x-access-token:${PAGES_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          else
+            echo "::warning::PAGES_PUSH_TOKEN is not set; pushing with GITHUB_TOKEN. GitHub Pages may not rebuild."
+          fi
+          git config user.name "macro-pipeline"
+          git config user.email "macro-pipeline@users.noreply.github.com"
+          git add macro/data
+          if git diff --cached --quiet; then
+            echo "No data changes."
+          else
+            git commit -m "macro: update data ($(date -u +%Y-%m-%dT%H:%MZ))"
+            git push
+          fi
+
+  check:
+    needs: [series, publish]
+    if: always()
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: macro
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: macro/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Fail if a series job failed
+        if: needs.series.result != 'success'
+        run: |
+          echo "A series job did not succeed: ${{ needs.series.result }}"
+          exit 1
+      - name: Check freshness
+        run: node pipeline/run.cjs --check-freshness --out-dir data
