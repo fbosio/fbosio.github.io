@@ -4,7 +4,7 @@
   "label": "PBI real (variación trimestral)",
   "unit": "%",
   "freq": "Q",
-  "updated": "2026-12-16T02:26:15.292Z",
+  "updated": "2026-12-16T17:20:56.656Z",
   "datasets": [
     {
       "kind": "observed",
