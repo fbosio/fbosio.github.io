@@ -4,7 +4,7 @@
   "label": "Inflación mensual (IPC)",
   "unit": "%",
   "freq": "M",
-  "updated": "2026-12-23T13:57:07.734Z",
+  "updated": "2026-12-24T13:59:54.582Z",
   "datasets": [
     {
       "kind": "observed",
