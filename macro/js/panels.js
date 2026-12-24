@@ -122,17 +122,16 @@
     return legend;
   }
 
-  function buildTable(built) {
-    var details = el('details', 'panel-table');
-    details.appendChild(el('summary', null, 'Ver tabla de datos'));
-    var wrap = el('div', 'table-wrap');
-    var table = el('table');
+  function recordsOfKind(built, kind) {
+    return built.records.filter(function (record) {
+      return record.kind === kind;
+    }).sort(function (a, b) { return a.x - b.x; });
+  }
+
+  function buildTableHead(columns) {
     var thead = el('thead');
     var headRow = el('tr');
-    [
-      { label: 'Período' }, { label: 'Tipo' }, { label: 'Fuente' }, { label: 'Edición' },
-      { label: 'Valor' }, { label: 'P25-P75' }, { label: 'P10-P90' }, { label: 'n', term: 'n' }
-    ].forEach(function (column) {
+    columns.forEach(function (column) {
       var th = el('th');
       if (column.term) {
         var abbr = el('abbr', null, column.label);
@@ -144,12 +143,52 @@
       headRow.appendChild(th);
     });
     thead.appendChild(headRow);
-    table.appendChild(thead);
+    return thead;
+  }
+
+  function buildHistoricTable(built) {
+    var records = recordsOfKind(built, 'observed');
+    var details = el('details', 'panel-table panel-table-history');
+    details.appendChild(el('summary', null,
+      'Ver tabla de valores históricos (' + records.length + ')'));
+    var wrap = el('div', 'table-wrap');
+    var table = el('table');
+    table.appendChild(buildTableHead([
+      { label: 'Período' }, { label: 'Fuente' }, { label: 'Valor' }
+    ]));
     var tbody = el('tbody');
-    built.records.slice().sort(function (a, b) { return a.x - b.x; }).forEach(function (record) {
+    records.forEach(function (record) {
       var row = el('tr');
       row.appendChild(el('td', null, period.periodLabel(record.t, built.freq)));
-      row.appendChild(el('td', null, record.kind === 'projection' ? 'Proyección' : 'Observado'));
+      var sourceCell = el('td');
+      appendLinkedTerms(sourceCell, record.source);
+      row.appendChild(sourceCell);
+      row.appendChild(el('td', 'num', format.percent(record.value, 2)));
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    details.appendChild(wrap);
+    return details;
+  }
+
+  function buildProjectionTable(built) {
+    var records = recordsOfKind(built, 'projection');
+    if (!records.length) return null;
+    var details = el('details', 'panel-table panel-table-projection');
+    details.appendChild(el('summary', null,
+      'Ver tabla de proyecciones (' + records.length + ')'));
+    var wrap = el('div', 'table-wrap');
+    var table = el('table');
+    table.appendChild(buildTableHead([
+      { label: 'Período' }, { label: 'Fuente' }, { label: 'Edición' },
+      { label: 'Mediana' }, { label: 'P25-P75' }, { label: 'P10-P90' },
+      { label: 'n', term: 'n' }
+    ]));
+    var tbody = el('tbody');
+    records.forEach(function (record) {
+      var row = el('tr');
+      row.appendChild(el('td', null, period.periodLabel(record.t, built.freq)));
       var sourceCell = el('td');
       appendLinkedTerms(sourceCell, record.source);
       row.appendChild(sourceCell);
@@ -166,6 +205,14 @@
     wrap.appendChild(table);
     details.appendChild(wrap);
     return details;
+  }
+
+  function buildTables(built) {
+    var container = el('div', 'panel-tables');
+    container.appendChild(buildHistoricTable(built));
+    var projectionTable = buildProjectionTable(built);
+    if (projectionTable) container.appendChild(projectionTable);
+    return container;
   }
 
   function staleDays(file) {
@@ -266,7 +313,7 @@
     var wrap = el('div', 'chart-wrap');
     wrap.setAttribute('role', 'img');
     wrap.setAttribute('aria-label', 'Gráfico de ' + config.title + ': ' + config.unit +
-      '. La tabla siguiente contiene los mismos datos.');
+      '. Las tablas siguientes contienen los mismos datos.');
     section.appendChild(wrap);
 
     panel.chart = Macro.chart.createChart(wrap, built, {
@@ -275,7 +322,7 @@
     });
 
     section.appendChild(buildLegend(built));
-    section.appendChild(buildTable(built));
+    section.appendChild(buildTables(built));
 
     return panel;
   }

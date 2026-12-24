@@ -299,8 +299,17 @@ main {
     var(--c-band-hatch) 0 1px, transparent 1px 5px);
 }
 
-.panel-table {
+.panel-tables {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
   margin-top: 0.35rem;
+  min-width: 0;
+}
+
+.panel-table {
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.75rem;
 }
 
@@ -310,13 +319,25 @@ main {
 }
 
 .table-wrap {
-  overflow-x: auto;
+  overflow: auto;
+  max-width: 100%;
+  max-height: 15rem;
+  overscroll-behavior: contain;
   margin-top: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
 .panel-table table {
   border-collapse: collapse;
   width: 100%;
+}
+
+.panel-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
 }
 
 .panel-table th,
