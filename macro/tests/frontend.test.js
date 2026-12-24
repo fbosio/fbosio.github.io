@@ -102,3 +102,18 @@ test('export filters by visible window and quotes CSV', function () {
   assert.equal(middle.length, 2);
   assert.match(exporter.toJson(all), /"period": "2026-07-01"/);
 });
+
+test('export consolidates records from several panels into one CSV', function () {
+  var gdp = data.buildPanelData(sampleFile(), { key: 'gdp' });
+  var unemployment = data.buildPanelData(sampleFile(), { key: 'unemployment' });
+  var records = exporter.visible(gdp.records, null, null)
+    .concat(exporter.visible(unemployment.records, null, null));
+  var lines = exporter.toCsv(records).trim().split('\n');
+  assert.equal(lines.length, 7);
+  assert.match(lines[1], /^gdp,/);
+  assert.match(lines[4], /^unemployment,/);
+  var parsed = JSON.parse(exporter.toJson(records));
+  assert.equal(parsed.length, 6);
+  assert.deepEqual(parsed.map(function (record) { return record.panel; }),
+    ['gdp', 'gdp', 'gdp', 'unemployment', 'unemployment', 'unemployment']);
+});

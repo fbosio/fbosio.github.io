@@ -199,11 +199,6 @@ main {
   margin-left: auto;
 }
 
-.panel-controls button {
-  padding: 0.2rem 0.45rem;
-  font-size: 0.75rem;
-}
-
 .link-toggle {
   display: inline-flex;
   gap: 0.25rem;
@@ -335,6 +330,12 @@ main {
 .panel-table td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.export-controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
 }
 
 .glossary {

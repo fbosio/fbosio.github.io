@@ -144,6 +144,30 @@
       else if (media.addListener) media.addListener(onChange);
     }
 
+    function exportRecords() {
+      var records = [];
+      panels.forEach(function (panel) {
+        if (!panel.built) return;
+        var windowRange = panel.getWindow() || {};
+        records = records.concat(
+          Macro.export.visible(panel.built.records, windowRange.min, windowRange.max));
+      });
+      return records;
+    }
+
+    function wireExport() {
+      document.querySelectorAll('[data-export]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var kind = button.getAttribute('data-export');
+          var records = exportRecords();
+          var content = kind === 'json' ?
+            Macro.export.toJson(records) : Macro.export.toCsv(records);
+          Macro.export.download('macro.' + kind, content,
+            kind === 'json' ? 'application/json' : 'text/csv');
+        });
+      });
+    }
+
     (async function boot() {
       for (var i = 0; i < Macro.panels.PANELS.length; i += 1) {
         var config = Macro.panels.PANELS[i];
@@ -167,6 +191,7 @@
       wirePresets();
       wireProjector();
       wireTheme();
+      wireExport();
     })();
   });
 })(window);

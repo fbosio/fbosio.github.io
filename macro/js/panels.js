@@ -37,18 +37,6 @@
     return node;
   }
 
-  function download(filename, content, mime) {
-    var blob = new Blob([content], { type: mime + ';charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    var link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
-
   function uniqueSources(file) {
     var sources = [];
     file.datasets.forEach(function (dataset) {
@@ -105,13 +93,6 @@
     linkLabel.appendChild(linkInput);
     linkLabel.appendChild(document.createTextNode(' Enlazado'));
     controls.appendChild(linkLabel);
-
-    ['csv', 'json'].forEach(function (kind) {
-      var button = el('button', null, kind.toUpperCase());
-      button.type = 'button';
-      button.addEventListener('click', function () { panel.exportData(kind); });
-      controls.appendChild(button);
-    });
     head.appendChild(controls);
 
     linkInput.addEventListener('change', function () {
@@ -223,14 +204,6 @@
       getWindow: function () {
         if (!panel.chart) return null;
         return { min: panel.chart.u.scales.x.min, max: panel.chart.u.scales.x.max };
-      },
-      exportData: function (kind) {
-        if (!panel.built) return;
-        var windowRange = panel.getWindow() || {};
-        var records = Macro.export.visible(panel.built.records, windowRange.min, windowRange.max);
-        var content = kind === 'json' ? Macro.export.toJson(records) : Macro.export.toCsv(records);
-        download(config.key + '.' + kind, content,
-          kind === 'json' ? 'application/json' : 'text/csv');
       },
       rebuild: function () {
         if (!panel.built) return;

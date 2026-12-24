@@ -2,7 +2,7 @@
   'use strict';
 
   /**
-   * Export the visible window of a panel as CSV or JSON.
+   * Export the visible window of the panels as consolidated CSV or JSON.
    */
 
   var COLUMNS = ['panel', 'kind', 'source', 'edition', 'period', 'value', 'p10', 'p25', 'p75', 'p90', 'n'];
@@ -53,12 +53,25 @@
     return JSON.stringify(records.map(exportRecord), null, 2) + '\n';
   }
 
+  function download(filename, content, mime) {
+    var blob = new Blob([content], { type: mime + ';charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
   var api = {
     COLUMNS: COLUMNS,
     exportRecord: exportRecord,
     visible: visible,
     toCsv: toCsv,
-    toJson: toJson
+    toJson: toJson,
+    download: download
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
