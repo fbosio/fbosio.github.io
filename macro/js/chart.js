@@ -31,7 +31,11 @@
   function bandPattern(fillColor, hatchColor) {
     var key = fillColor + '|' + hatchColor;
     if (patternCache[key]) return patternCache[key];
-    var size = 10;
+    // Tile 14px with lines at y = x and y = x +/- 7: continuous "\" diagonals
+    // every 7/sqrt(2) ~= 4.95px, matching the legend's 45deg CSS gradient.
+    // Each line runs past the tile edges so repeated tiles join seamlessly.
+    var size = 14;
+    var half = size / 2;
     var canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
@@ -41,12 +45,12 @@
     context.strokeStyle = hatchColor;
     context.lineWidth = 1;
     context.beginPath();
-    context.moveTo(-2, size + 2);
-    context.lineTo(size + 2, -2);
-    context.stroke();
-    context.beginPath();
-    context.moveTo(size / 2 - 2, size + 2);
-    context.lineTo(size + size / 2 + 2, -2);
+    context.moveTo(-2, -2);
+    context.lineTo(size + 2, size + 2);
+    context.moveTo(-2, half - 2);
+    context.lineTo(half + 2, size + 2);
+    context.moveTo(half - 2, -2);
+    context.lineTo(size + 2, half + 2);
     context.stroke();
     var pattern = context.createPattern(canvas, 'repeat');
     patternCache[key] = pattern;
@@ -162,7 +166,10 @@
       } else {
         fill = innerFill;
       }
-      return { series: [keyIndex[band.from], keyIndex[band.to]], fill: fill };
+      // uPlot fills from the first series' curve down to the scale minimum and
+      // clips it with the region above the second series' curve, so the first
+      // series must be the upper edge. Bands are stored low-to-high.
+      return { series: [keyIndex[band.to], keyIndex[band.from]], fill: fill };
     });
 
     var tooltip = document.createElement('div');

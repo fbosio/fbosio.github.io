@@ -295,8 +295,9 @@ main {
 .key-band-outer::before {
   height: 10px;
   border: 1px dotted var(--c-edge);
-  background: repeating-linear-gradient(45deg,
-    var(--c-band-hatch) 0 1px, transparent 1px 5px);
+  background-color: var(--c-band-outer);
+  background-image: repeating-linear-gradient(45deg,
+    var(--c-band-hatch) 0 1px, transparent 1px 4.95px);
 }
 
 .panel-tables {
