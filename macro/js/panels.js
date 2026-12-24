@@ -6,23 +6,28 @@
   var period = Macro.period;
 
   /**
+   * Base URL of the published data files in the macro-data repository.
+   */
+  var DATA_BASE = 'https://fedebosio.com/macro-data/data/';
+
+  /**
    * Panel registry. A panel is an instance of a prototype plus a data file.
    * Adding a panel means adding an entry here and a file in data/.
    */
   var PANELS = [
     {
-      key: 'gdp', id: 'gdp_indec', type: 'timeseries', file: 'data/gdp.json',
+      key: 'gdp', id: 'gdp_indec', type: 'timeseries', file: DATA_BASE + 'gdp.json',
       title: 'PBI real', term: 'pbi-real',
       unit: '% · variación trimestral desestacionalizada',
       freshnessLimitDays: 185
     },
     {
-      key: 'unemployment', id: 'unemployment_eph', type: 'timeseries', file: 'data/unemployment.json',
+      key: 'unemployment', id: 'unemployment_eph', type: 'timeseries', file: DATA_BASE + 'unemployment.json',
       title: 'Desocupación', term: 'tasa-desocupacion',
       unit: '% de la población económicamente activa (PEA)', freshnessLimitDays: 185
     },
     {
-      key: 'inflation', id: 'inflation_indec', type: 'timeseries', file: 'data/inflation.json',
+      key: 'inflation', id: 'inflation_indec', type: 'timeseries', file: DATA_BASE + 'inflation.json',
       title: 'Inflación (IPC)', term: 'ipc',
       unit: '% mensual, nivel general nacional', freshnessLimitDays: 50
     }
