@@ -7,21 +7,14 @@
    */
 
   var TERMS = [
-    { id: 'pbi', abbr: 'PBI', expansion: 'Producto Bruto Interno', definition: 'Valor de los bienes y servicios finales producidos en un período.', source: 'INDEC' },
-    { id: 'pbi-real', abbr: 'PBI real', expansion: 'PBI a precios constantes', definition: 'PBI medido a precios constantes, que descuenta el efecto de la inflación.', source: 'INDEC' },
-    { id: 'desestacionalizado', abbr: 'desestacionalizado', expansion: 'Serie desestacionalizada', definition: 'Serie a la que se le quitan los efectos estacionales para poder comparar trimestres consecutivos.', source: 'INDEC' },
+    { id: 'pbi-real', abbr: 'PBI real', expansion: 'Producto Bruto Interno a precios constantes', definition: 'Valor de los bienes y servicios finales producidos en un período que descuenta el efecto de la inflación.', source: 'INDEC' },
+    { id: 'tasa-desocupacion', abbr: 'Desocupación', expansion: '', definition: 'Personas sin trabajo como porcentaje de la Población Económicamente Activa (PEA), conformada por todas las personas ocupadas y desocupadas que lo buscan activamente.', source: 'INDEC' },
     { id: 'ipc', abbr: 'IPC', expansion: 'Índice de Precios al Consumidor', definition: 'Mide la evolución de los precios de un conjunto de bienes y servicios representativo del consumo de los hogares urbanos.', source: 'INDEC' },
     { id: 'eph', abbr: 'EPH', expansion: 'Encuesta Permanente de Hogares', definition: 'Encuesta continua de hogares urbanos que provee las estadísticas del mercado de trabajo.', source: 'INDEC' },
-    { id: 'pea', abbr: 'PEA', expansion: 'Población Económicamente Activa', definition: 'Personas ocupadas o, sin trabajo, que lo buscan activamente; ocupados más desocupados.', source: 'INDEC' },
-    { id: 'tasa-desocupacion', abbr: 'tasa de desocupación', expansion: 'Tasa de desocupación', definition: 'Desocupados como porcentaje de la PEA.', source: 'INDEC' },
-    { id: 'rem', abbr: 'REM', expansion: 'Relevamiento de Expectativas de Mercado', definition: 'Encuesta de especialistas que releva pronósticos macroeconómicos. Sus pronósticos no son proyecciones del BCRA.', source: 'BCRA' },
-    { id: 'mediana', abbr: 'mediana', expansion: 'Mediana', definition: 'Valor que deja la mitad de las respuestas por debajo y la mitad por encima.', source: 'BCRA' },
-    { id: 'percentil', abbr: 'percentil', expansion: 'Percentil', definition: 'Valor por debajo del cual queda un porcentaje dado de las respuestas.', source: 'BCRA' },
-    { id: 'rango-intercuartil', abbr: 'rango intercuartil', expansion: 'Rango intercuartil', definition: 'Distancia entre el percentil 25 y el percentil 75; contiene el 50% central de las respuestas.', source: 'BCRA' },
-    { id: 'n', abbr: 'n', expansion: 'Cantidad de participantes', definition: 'Número de respuestas que respaldan un pronóstico.', source: 'BCRA' },
-    { id: 'pp', abbr: 'p.p.', expansion: 'puntos porcentuales', definition: 'Diferencia entre dos porcentajes.', source: '—' },
-    { id: 'indec', abbr: 'INDEC', expansion: 'Instituto Nacional de Estadística y Censos', definition: 'Organismo nacional de estadística de la República Argentina.', source: 'INDEC' },
-    { id: 'bcra', abbr: 'BCRA', expansion: 'Banco Central de la República Argentina', definition: 'Banco central de la República Argentina.', source: 'BCRA' }
+    { id: 'rem', abbr: 'REM', expansion: 'Relevamiento de Expectativas de Mercado', definition: 'Encuesta de especialistas que releva pronósticos macroeconómicos; sus pronósticos no son proyecciones del BCRA. Resume las respuestas con la mediana (valor que deja la mitad por debajo y la mitad por encima) y con los percentiles 25, 75, 10 y 90, que delimitan el 50% y el 80% central.', source: 'BCRA' },
+    { id: 'n', abbr: 'n', expansion: 'Cantidad de respuestas', definition: 'Número de respuestas que respaldan un pronóstico.', source: 'BCRA' },
+    { id: 'indec', abbr: 'INDEC', expansion: 'Instituto Nacional de Estadística y Censos', definition: 'Organismo público que produce las estadísticas oficiales de la República Argentina.', source: 'INDEC' },
+    { id: 'bcra', abbr: 'BCRA', expansion: 'Banco Central de la República Argentina', definition: 'Autoridad monetaria nacional; publica el REM.', source: 'BCRA' }
   ];
 
   var BY_ID = {};
@@ -142,9 +135,11 @@
       abbr.setAttribute('data-term', term.id);
       abbr.textContent = term.abbr;
       abbreviation.appendChild(abbr);
-      var expansion = document.createElement('span');
-      expansion.textContent = ' — ' + term.expansion;
-      abbreviation.appendChild(expansion);
+      if (term.expansion && term.expansion.toLowerCase() !== term.abbr.toLowerCase()) {
+        var expansion = document.createElement('span');
+        expansion.textContent = ' — ' + term.expansion;
+        abbreviation.appendChild(expansion);
+      }
       var definition = document.createElement('dd');
       definition.textContent = term.definition;
       wrapper.appendChild(abbreviation);

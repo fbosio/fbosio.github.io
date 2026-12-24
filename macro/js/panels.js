@@ -19,7 +19,7 @@
     {
       key: 'unemployment', id: 'unemployment_eph', type: 'timeseries', file: 'data/unemployment.json',
       title: 'Desocupación', term: 'tasa-desocupacion',
-      unit: '% de la PEA', freshnessLimitDays: 185
+      unit: '% de la población económicamente activa (PEA)', freshnessLimitDays: 185
     },
     {
       key: 'inflation', id: 'inflation_indec', type: 'timeseries', file: 'data/inflation.json',
@@ -55,6 +55,31 @@
       if (sources.indexOf(dataset.source) === -1) sources.push(dataset.source);
     });
     return sources;
+  }
+
+  var SOURCE_TERMS = { EPH: 'eph', INDEC: 'indec', REM: 'rem', BCRA: 'bcra' };
+
+  /**
+   * Append text to a node, turning known source acronyms into glossary terms.
+   * @param {Node} node
+   * @param {string} text
+   */
+  function appendLinkedTerms(node, text) {
+    var pattern = /\b(EPH|INDEC|REM|BCRA)\b/g;
+    var last = 0;
+    var match;
+    while ((match = pattern.exec(text))) {
+      if (match.index > last) {
+        node.appendChild(document.createTextNode(text.slice(last, match.index)));
+      }
+      var abbr = el('abbr', null, match[0]);
+      abbr.setAttribute('data-term', SOURCE_TERMS[match[0]]);
+      node.appendChild(abbr);
+      last = match.index + match[0].length;
+    }
+    if (last < text.length) {
+      node.appendChild(document.createTextNode(text.slice(last)));
+    }
   }
 
   function updatedLabel(file) {
@@ -105,7 +130,9 @@
       }
     });
     built.projections.forEach(function (projection) {
-      legend.appendChild(el('span', 'key key-projection', projection.source + ' mediana'));
+      var key = el('span', 'key key-projection');
+      appendLinkedTerms(key, projection.source + ' mediana');
+      legend.appendChild(key);
     });
     if (built.projections.length) {
       legend.appendChild(el('span', 'key key-band-inner', 'Rango P25-P75'));
@@ -121,8 +148,20 @@
     var table = el('table');
     var thead = el('thead');
     var headRow = el('tr');
-    ['Período', 'Tipo', 'Fuente', 'Edición', 'Valor', 'P25-P75', 'P10-P90', 'n']
-      .forEach(function (label) { headRow.appendChild(el('th', null, label)); });
+    [
+      { label: 'Período' }, { label: 'Tipo' }, { label: 'Fuente' }, { label: 'Edición' },
+      { label: 'Valor' }, { label: 'P25-P75' }, { label: 'P10-P90' }, { label: 'n', term: 'n' }
+    ].forEach(function (column) {
+      var th = el('th');
+      if (column.term) {
+        var abbr = el('abbr', null, column.label);
+        abbr.setAttribute('data-term', column.term);
+        th.appendChild(abbr);
+      } else {
+        th.textContent = column.label;
+      }
+      headRow.appendChild(th);
+    });
     thead.appendChild(headRow);
     table.appendChild(thead);
     var tbody = el('tbody');
@@ -130,7 +169,9 @@
       var row = el('tr');
       row.appendChild(el('td', null, period.periodLabel(record.t, built.freq)));
       row.appendChild(el('td', null, record.kind === 'projection' ? 'Proyección' : 'Observado'));
-      row.appendChild(el('td', null, record.source));
+      var sourceCell = el('td');
+      appendLinkedTerms(sourceCell, record.source);
+      row.appendChild(sourceCell);
       row.appendChild(el('td', null, record.edition || '—'));
       row.appendChild(el('td', 'num', format.percent(record.value, 2)));
       row.appendChild(el('td', 'num', record.p25 === null ? '—' :
@@ -233,8 +274,13 @@
 
     section.appendChild(buildHeader(section, config, panel));
 
-    var sourceLine = el('p', 'source-line',
-      'Fuente: ' + uniqueSources(file).join(' · ') + ' · Actualizado: ' + updatedLabel(file));
+    var sourceLine = el('p', 'source-line');
+    sourceLine.appendChild(document.createTextNode('Fuente: '));
+    uniqueSources(file).forEach(function (source, index) {
+      if (index) sourceLine.appendChild(document.createTextNode(' · '));
+      appendLinkedTerms(sourceLine, source);
+    });
+    sourceLine.appendChild(document.createTextNode(' · Actualizado: ' + updatedLabel(file)));
     section.appendChild(sourceLine);
 
     var days = staleDays(file);
